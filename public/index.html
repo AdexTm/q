@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Мясорубка</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Математическая игра</p>
+          <h1>Мясорубка</h1>
+        </div>
+        <div class="room-pill" id="roomPill">Нет комнаты</div>
+      </header>
+
+      <main id="app"></main>
+    </div>
+
+    <template id="joinTemplate">
+      <section class="join-grid">
+        <div class="join-panel">
+          <div class="section-heading">
+            <h2>Вход в игру</h2>
+            <p>Создайте комнату или подключитесь по коду. Первый игрок становится ведущим и загружает банк задач.</p>
+          </div>
+          <label class="field">
+            <span>Название команды</span>
+            <input id="playerName" maxlength="32" autocomplete="team" placeholder="Например, Команда 1" />
+          </label>
+          <div class="join-actions">
+            <button class="primary" id="createRoomBtn" type="button">Создать комнату</button>
+            <div class="join-room-row">
+              <input id="roomCodeInput" maxlength="8" placeholder="Код" />
+              <button id="joinRoomBtn" type="button">Войти</button>
+            </div>
+          </div>
+          <p class="hint">Игра рассчитана на 2-6 игроков. После старта новые участники не добавляются, но отключившийся игрок может вернуться с того же браузера.</p>
+        </div>
+
+        <div class="format-panel">
+          <div class="section-heading">
+            <h2>Формат файла</h2>
+            <p>Подойдут JSON или CSV. В CSV используйте заголовки: stage, question, optionA, optionB, optionC, optionD, answer.</p>
+          </div>
+          <pre class="sample-code">stage;question;optionA;optionB;optionC;optionD;answer
+1;2 + 2;3;4;5;6;B
+1;Корень из 81;7;8;9;10;C</pre>
+          <a class="text-link" href="/sample_questions.csv" download>Скачать пример CSV</a>
+        </div>
+      </section>
+    </template>
+
+    <template id="lobbyTemplate">
+      <section class="lobby-layout">
+        <div class="panel">
+          <div class="section-heading">
+            <h2>Лобби</h2>
+            <p id="hostLine"></p>
+          </div>
+          <div class="player-list" id="lobbyPlayers"></div>
+          <div class="lobby-actions">
+            <button class="primary" id="startGameBtn" type="button">Начать игру</button>
+            <button id="leaveRoomBtn" type="button">Выйти</button>
+          </div>
+        </div>
+
+        <div class="panel host-only" id="uploadPanel">
+          <div class="section-heading">
+            <h2>Банк задач</h2>
+            <p>Загружает ведущий. Без колонки stage плоский список будет разделен на 3 тура автоматически.</p>
+          </div>
+          <label class="drop-zone" for="questionFile">
+            <input id="questionFile" type="file" accept=".json,.csv,.tsv,.txt" />
+            <span>Выберите JSON или CSV</span>
+          </label>
+          <div id="questionSummary" class="question-summary"></div>
+        </div>
+      </section>
+    </template>
+
+    <template id="gameTemplate">
+      <section class="game-layout">
+        <div class="board-column">
+          <div class="status-strip">
+            <div>
+              <span class="meta-label">Тур</span>
+              <strong id="stageLabel"></strong>
+            </div>
+            <div>
+              <span class="meta-label">Условие</span>
+              <strong id="featureLabel"></strong>
+            </div>
+            <div>
+              <span class="meta-label">Ходит</span>
+              <strong id="turnLabel"></strong>
+            </div>
+          </div>
+          <div class="board-wrap">
+            <div class="board" id="board"></div>
+          </div>
+          <div class="move-pad" id="movePad">
+            <button data-direction="up" aria-label="Вверх">↑</button>
+            <button data-direction="left" aria-label="Влево">←</button>
+            <button data-direction="down" aria-label="Вниз">↓</button>
+            <button data-direction="right" aria-label="Вправо">→</button>
+          </div>
+        </div>
+
+        <aside class="side-panel">
+          <div class="tabs">
+            <button class="tab active" data-tab="questions" type="button">Задачи</button>
+            <button class="tab" data-tab="players" type="button">Игроки</button>
+            <button class="tab" data-tab="stats" type="button">Итоги</button>
+            <button class="tab" data-tab="log" type="button">Журнал</button>
+          </div>
+
+          <div class="tab-panel active" id="questionsTab">
+            <div class="turn-card" id="turnCard"></div>
+            <div class="question-list" id="questionList"></div>
+            <div class="answer-box" id="answerBox"></div>
+          </div>
+
+          <div class="tab-panel" id="playersTab">
+            <div class="score-table" id="scoreTable"></div>
+            <div class="turn-order" id="turnOrder"></div>
+          </div>
+
+          <div class="tab-panel" id="statsTab">
+            <div id="stageStats"></div>
+          </div>
+
+          <div class="tab-panel" id="logTab">
+            <div class="log-list" id="logList"></div>
+          </div>
+
+          <div class="host-controls" id="hostControls">
+            <button id="forceEndBtn" type="button">Пропустить ход</button>
+            <button id="finishStageBtn" type="button">Завершить тур</button>
+            <button id="finishGameBtn" type="button">Завершить игру</button>
+          </div>
+        </aside>
+      </section>
+    </template>
+
+    <template id="finishedTemplate">
+      <section class="finished-layout">
+        <div class="panel">
+          <div class="section-heading">
+            <h2>Игра завершена</h2>
+            <p>Финальная таблица и статистика туров.</p>
+          </div>
+          <div id="finalScores" class="score-table"></div>
+          <div class="lobby-actions">
+            <button class="primary host-only" id="restartRoomBtn" type="button">Вернуться в лобби</button>
+            <button id="finishedLeaveBtn" type="button">Выйти</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="finalStats"></div>
+        </div>
+      </section>
+    </template>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
